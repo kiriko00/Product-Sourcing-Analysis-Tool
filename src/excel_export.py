@@ -11,6 +11,7 @@ from zipfile import ZipFile
 import xlsxwriter
 from xlsxwriter.utility import xl_col_to_name
 
+from .assumptions import FEE_FIRST, FEE_LAST, MINIMUM_ROWS, VERSION_CELL, financial_version
 from .database import CONDITIONS, FEE_FIELDS, MARKETS, RANK_METRICS, STATUSES
 from .ingestion import COMPARABLE, INVENTORY, OPPORTUNITY, version
 from .inventory import inventory_summary
@@ -49,6 +50,8 @@ PRICES = fields((
     ("ask_median", "Median ask", 14, "usd"), ("estimate", "Estimated resale", 17, "usd"),
     ("listing_price", "List price guide", 17, "usd"), ("days", "Median days", 13, "days"),
     ("confidence", "Confidence", 13, "pct"), ("sold_count", "Sold in window", 16, "int"),
+    ("gap", "Evidence status", 35), ("timed_sales", "Timed sales", 13, "int"),
+    ("undated_sales", "Sold without date", 18, "int"),
     ("active_count", "Active in window", 17, "int"), ("comparable_count", "Total comps", 13, "int"),
     ("priced_sales", "Sold prices used", 16, "int"), ("basis", "Estimate basis", 20),
     ("days_low", "Days P25", 12, "days"), ("days_high", "Days P75", 12, "days"),
@@ -79,6 +82,7 @@ PURCHASE = fields((
     ("matched_condition", "Model condition", 15), ("modeled_resale", "Model resale", 15, "usd"),
     ("modeled_days", "Model days", 14, "days"), ("modeled_confidence", "Model confidence", 17, "pct"),
     ("modeled_sales", "Model sales", 14, "int"), ("evidence_current", "Match current", 15),
+    ("priced_sales", "Model priced sales", 19, "int"),
     ("record_version", "Record Version", 18),
 ))
 
@@ -110,25 +114,27 @@ LISTINGS = fields((
     ("listing_date", "Listing Date", 16, "date"), ("sale_date", "Sale Date", 16, "date"),
     ("status", "Status", 12), ("observation_date", "Observation Date", 18, "date"),
     ("source_url", "Source URL", 40), ("source_type", "Source Type", 22),
+    ("evidence_ref", "Evidence Ref", 36),
 ))
 
 FEES = fields((
     ("marketplace", "Marketplace", 24), ("selling_rate", "Selling rate", 15, "pct"),
     ("processing_rate", "Processing rate", 16, "pct"), ("fixed_fee", "Fixed processing", 18, "usd"),
     ("shipping", "Seller shipping", 16, "usd"), ("packaging", "Packaging", 15, "usd"),
+    ("fee_status", "Input status", 16),
 ))
 
 GUIDE = (
     ("01  Review the dashboard", "Start with the ranked purchases and compare expected profit with cash already tied up in stock. Potential profit sums all priced opportunities, including expected losses. Realized profit comes from completed inventory sales."),
-    ("02  Check the evidence", "Filter Pricing Analysis by product, variant, condition and marketplace. Sold prices drive the estimate when available. Discounted asking prices are provisional. The price quartiles use sold prices when available and active asks otherwise."),
+    ("02  Check the evidence", "Filter Pricing Analysis by product, variant, condition and marketplace. Evidence status identifies missing recent sales, prices or timing. Comparable Listings retains partial observations and their sources. Discounted asks are provisional."),
     ("03  Edit an opportunity", "Amber cells contain inputs. Change purchase price or acquisition expenses to see margins, rank and recommendation recalculate for the currently modeled marketplace. Edit product or condition and refresh to find new evidence and compare marketplaces."),
     ("04  Maintain your inventory", "Use a unique Inventory ID and an existing Product ID. Record purchase price and acquisition expenses separately. List and sale dates are Excel dates. Enter zero when an expense is known to be zero. A Sold row requires a sale date, sale price and actual selling expenses."),
-    ("05  Save and sync both input tables", "Save the file. For a demo copy, run python main.py --demo-workspace sync-workbook PATH. Use python main.py sync-workbook PATH for a personal workspace. Then run the appropriate workbook command with --output PATH. Refresh recomputes marketplace choice and historical estimates."),
-    ("06  Add rows and import listings", "Add records beneath the existing table, with a unique ID and a blank Record Version. Import CSV or XLSX market files with import-comps. The sample files and data dictionary describe accepted field names. Use only authorized exports or data you have permission to collect."),
-    ("07  Interpret resale time", "Median days uses completed sales in the comparable window. Active observations have known minimum durations and remain right-censored. A sold-only median can understate wait time. The displayed range is the middle 50% of observed durations when enough sales are available."),
-    ("08  Read purchase recommendations", "Six weighted inputs contribute up to 100 points. A Buy or Strong Buy also needs positive expected profit, a defined ROI and resale time, and the minimum profit, ROI and confidence. Missing score inputs earn zero points. See the assumptions sheet for weights and targets."),
+    ("05  Save financial inputs and refresh", "Adjust amber marketplace fees, fulfillment costs, minimum profit and minimum ROI. Edit the existing worksheet cells. Save and close Excel, then run python main.py refresh --sync PATH. This persists the editable inputs and recalculates marketplace choice."),
+    ("06  Add rows and import research", "Add records beneath the existing tables with stable IDs and a blank Record Version. Use refresh --targets and --comparables to register exact products and import researched CSV or Excel data. The research runbook describes accepted evidence."),
+    ("07  Interpret resale time", "Median days uses completed sales with both dates. Active listings with a known start date give a minimum elapsed time and remain right-censored. A sold-only median can understate wait time. The displayed range is the middle 50% of observed durations."),
+    ("08  Read purchase recommendations", "Six weighted inputs contribute up to 100 points. A Buy or Strong Buy needs a confirmed sold price, resale time, positive expected profit, and the minimum profit, ROI and confidence. Missing score inputs earn zero points."),
     ("09  Interpret inventory values", "Open inventory excludes Sold and Returned. Valuation uses matched sold-price estimates and may cover only part of the stock. Turnover is period acquisition cost of sold units divided by average opening and closing inventory at cost. Returned rows are excluded from that proxy."),
-    ("10  Know the scope", "All prices are USD item prices. The demo observations and transactions are synthetic. Fee and shipping assumptions are illustrative. Forecasts are estimates. No independent historical evaluation has been performed."),
+    ("10  Know the scope", "All prices are USD item prices. Confirm fees and fulfillment for your account and category. Forecasts depend on the available observations. No independent historical evaluation has been performed."),
 )
 
 
@@ -239,9 +245,17 @@ class Workbook:
             ws.data_validation(FIRST, col, min(end + 250, 1048575), col, specification)
 
     def assumptions(self, settings, products):
-        ws = self.setup(SHEETS[5], "Model assumptions", "Illustrative USD seller fee and fulfillment inputs. Edit config/settings.json and refresh to change the model.", 10, 2)
+        ws = self.setup(SHEETS[5], "Model assumptions",
+                        "Amber cells are editable. Confirm starting fees against your account. Save and sync to persist changes.", 10, 2)
         self.table(ws, "FeeSchedule", FEES,
-                   [dict(marketplace=name, **settings["marketplaces"][name]) for name in MARKETS])
+                   [dict(marketplace=name, fee_status="Ready", **settings["marketplaces"][name]) for name in MARKETS],
+                   editable=FEE_FIELDS)
+        for row in range(FEE_FIRST, FEE_LAST + 1):
+            self.formula(ws, row - 1, 7,
+                         f'=IF(AND(COUNT(C{row}:G{row})=5,MIN(C{row}:G{row})>=0,MAX(C{row}:G{row})<=1000000000,'
+                         f'SUM(C{row}:D{row})<1),"Ready","Check inputs")', "Ready")
+        ws.data_validation(f"C{FEE_FIRST}:D{FEE_LAST}", positive_validation(0, 0.999999999))
+        ws.data_validation(f"E{FEE_FIRST}:G{FEE_LAST}", positive_validation(0))
         pricing, ranking, inventory = (settings[key] for key in ("pricing", "ranking", "inventory"))
         drivers = [
             ("as_of", "Report date", self.as_of, "date", "Cutoff for evidence and inventory age"),
@@ -269,9 +283,18 @@ class Workbook:
         ws.merge_range("B15:E15", "Analysis settings", self.format("band"))
         for r, (key, label, value, kind, detail) in enumerate(drivers, 15):
             ws.write(r, 1, label, self.format("text"))
-            self.write(ws, r, 2, value, kind)
-            ws.merge_range(r, 3, r, 4, detail, self.format("note"))
+            self.write(ws, r, 2, value, kind, key in MINIMUM_ROWS)
+            ws.merge_range(r, 3, r, 4, detail, self.format("wrap"))
             self.cfg[key] = f"'{ws.name}'!$C${r + 1}"
+        profit_row, roi_row = (MINIMUM_ROWS[key][0] for key in ("minimum_profit", "minimum_roi"))
+        ws.data_validation(f"C{profit_row}", positive_validation(0))
+        ws.data_validation(f"C{roi_row}", positive_validation(0, 1e6))
+        self.formula(ws, profit_row - 1, 5,
+                     f'=IF(AND(COUNT(C{profit_row}:C{roi_row})=2,MIN(C{profit_row}:C{roi_row})>=0,'
+                     f'C{profit_row}<=1000000000,C{roi_row}<=1000000),"Ready","Check inputs")', "Ready")
+        self.cfg["threshold_status"] = f"'{ws.name}'!$F${profit_row}"
+        ws.write_string(VERSION_CELL, financial_version(settings))
+        ws.set_column("M:M", 12, None, {"hidden": True})
         ws.set_column("B:B", 25)
         ws.set_column("D:E", 25)
         ws.merge_range("B46:E46", "Financial definitions", self.format("band"))
@@ -289,7 +312,6 @@ class Workbook:
             ws.merge_range(r, 2, r, 4, detail, self.format("note"))
             ws.set_row(r, 26)
         catalog = ("Product ID", "Product", "Variant")
-        ws.set_column("H:H", 3)
         ws.set_column("I:I", 13)
         ws.set_column("J:J", 40)
         ws.set_column("K:K", 16)
@@ -352,17 +374,24 @@ class Workbook:
         )
         costs = [c(key) for key in ("selling_fee", "processing_fee", "shipping", "packaging")]
         acq, price, expense, points = map(c, ("acquisition", "purchase_price", "acquisition_expenses", "points"))
-        eligible = f'AND(COUNT({roi})=1,{days}<>"",{conf}>={floor},{profit}>={min_profit},{roi}>={min_roi})'
-        check = (f'IF(NOT({match}),"Refresh changed product or condition",'
-                 f'IF({resale}="","Resale estimate unavailable",'
-                 f'IF({profit}="","Enter valid acquisition costs",IF({profit}<=0,"No expected profit",'
-                 f'IF(OR(COUNT({roi})<>1,{days}=""),"ROI or resale time unavailable",'
-                 f'IF({conf}<{floor},"Below confidence floor",'
-                 f'IF(OR({profit}<{min_profit},{roi}<{min_roi}),"Below profit or ROI floor","All purchase gates pass")))))))')
-        market_range = "'Assumptions and Settings'!$B$7:$G$12"
+        thresholds_valid = f'{setting["threshold_status"]}="Ready"'
+        confirmed = f'{c("priced_sales")}>0'
+        eligible = (f'AND({thresholds_valid},{confirmed},COUNT({roi})=1,{days}<>"",'
+                    f'{conf}>={floor},{profit}>={min_profit},{roi}>={min_roi})')
+        market_range = "'Assumptions and Settings'!$B$7:$H$12"
 
         def fee(index):
             return f"VLOOKUP({market},{market_range},{index},FALSE)"
+
+        invalid_fees = f'OR({market}="",IFERROR({fee(7)}<>"Ready",TRUE))'
+        check = (f'IF(NOT({match}),"Refresh changed product or condition",'
+                 f'IF({resale}="","Resale estimate unavailable",'
+                 f'IF(OR({invalid_fees},NOT({thresholds_valid})),"Review financial assumptions",'
+                 f'IF({profit}="","Enter valid acquisition costs",IF({profit}<=0,"No expected profit",'
+                 f'IF(OR(COUNT({roi})<>1,{days}=""),"ROI or resale time unavailable",'
+                 f'IF(NOT({confirmed}),"Confirmed sold prices unavailable",'
+                 f'IF({conf}<{floor},"Below confidence floor",'
+                 f'IF(OR({profit}<{min_profit},{roi}<{min_roi}),"Below profit or ROI floor","All purchase gates pass")))))))))')
 
         components = {
             "roi": f'IF(COUNT({roi})=0,0,MAX(0,MIN(1,{roi}/{setting["target_roi"]})))',
@@ -386,19 +415,19 @@ class Workbook:
             "sold_count": f'=IF({match},{c("modeled_sales")},0)',
             "acquisition": f'=IF(AND(COUNT({price},{expense})=2,MIN({price},{expense})>=0),{price}+{expense},"")',
             "spread": f'=IF(OR({resale}="",{acq}=""),"",{resale}-{price})',
-            "selling_fee": f'=IF({resale}="","",{resale}*{fee(2)})',
-            "processing_fee": f'=IF({resale}="","",{resale}*{fee(3)}+{fee(4)})',
-            "shipping": f'=IF({market}="","",{fee(5)})',
-            "packaging": f'=IF({market}="","",{fee(6)})',
-            "total_cost": f'=IF(OR({resale}="",{acq}=""),"",SUM({acq},{",".join(costs)}))',
+            "selling_fee": f'=IF({invalid_fees},"",{resale}*{fee(2)})',
+            "processing_fee": f'=IF({invalid_fees},"",{resale}*{fee(3)}+{fee(4)})',
+            "shipping": f'=IF({invalid_fees},"",{fee(5)})',
+            "packaging": f'=IF({invalid_fees},"",{fee(6)})',
+            "total_cost": f'=IF(OR({resale}="",{acq}="",{invalid_fees}),"",SUM({acq},{",".join(costs)}))',
             "net_profit": f'=IF({c("total_cost")}="","",{resale}-{c("total_cost")})',
             "roi": f'=IF({profit}="","n.a.",IFERROR({profit}/{acq},"n.a."))',
             "margin": f'=IF({profit}="","n.a.",IFERROR({profit}/{resale},"n.a."))',
             "velocity": f'=IF(OR({profit}="",{days}="",{days}=0),"",{profit}/{days})',
-            "maximum_purchase": f'=IF(OR({resale}="",{acq}=""),"",IF({ceiling}<0,"",ROUNDDOWN(ROUND({ceiling},9),2)))',
+            "maximum_purchase": f'=IF(OR({profit}="",NOT({thresholds_valid})),"",IF({ceiling}<0,"",ROUNDDOWN(ROUND({ceiling},9),2)))',
             **{key + "_points": f'=100*{setting["weight_" + key]}*({expression})'
                for key, expression in components.items()},
-            "points": f'=IF(OR({profit}="",{profit}<=0),0,ROUND(IF({eligible},{raw_score},MIN({raw_score},MAX(0,{buy}-0.01))),2))',
+            "points": f'=IF(OR({profit}="",{profit}<=0,NOT({thresholds_valid})),0,ROUND(IF({eligible},{raw_score},MIN({raw_score},MAX(0,{buy}-0.01))),2))',
             "decision": f'=IF(OR({profit}="",{profit}<=0),"Avoid",IF(AND({eligible},{points}>={strong}),"Strong Buy",'
                         f'IF(AND({eligible},{points}>={buy}),"Buy",IF({points}>={monitor},"Monitor","Avoid"))))',
             "rank": f'=COUNTIF(${point_col}${start}:${point_col}${end},">"&{points})+COUNTIF(${point_col}${start}:{points},{points})',
@@ -458,9 +487,12 @@ class Workbook:
             "min_type": "num", "min_value": 0, "max_type": "num", "max_value": upper})
 
     def dashboard(self, purchase, purchase_end, stock, stock_end, pricing, price_end, settings):
+        context = "See Pricing Analysis for coverage and Purchasing Decisions for ranked offers."
+        if not any(row["comparable_count"] for row in pricing):
+            context = "No current marketplace evidence. Import researched listings and refresh."
         ws = self.setup(SHEETS[0], "Product Sourcing Analysis",
-                        f'{"SYNTHETIC DEMONSTRATION" if self.mode == "demo" else "USER WORKSPACE"}'
-                        f'   /   {self.as_of}   /   USD. Rankings reflect the selected resale marketplace.',
+                        f'{"SYNTHETIC FIXTURE" if self.mode == "demo" else "OPERATIONAL WORKSPACE"}'
+                        f'   /   {self.as_of}   /   USD. {context}',
                         13)
         ws.set_column("B:M", 12)
         ws.set_tab_color(TEAL)
@@ -518,7 +550,8 @@ class Workbook:
         for i in range(8):
             r = 31 + i
             best = purchase[i] if i < len(purchase) else None
-            ws.write(r, 1, i + 1, centered)
+            if best:
+                ws.write(r, 1, i + 1, centered)
             for key, kind, left, right in (
                 ("title", "text", 2, 4), ("marketplace", "text", 5, 6),
                 ("net_profit", "usd", 7, 7), ("roi", "pct", 8, 8),
@@ -531,7 +564,7 @@ class Workbook:
                 value = best[key] if best else None
                 if best and key == "roi" and value is None:
                     value = "n.a."
-                self.formula(ws, r, left, f'=IF(B{r + 1}>$B$9,"",IF({source}="","",{source}))',
+                self.formula(ws, r, left, f'=IF(B{r + 1}="","",IF({source}="","",{source}))',
                              value, kind)
         for label, (bg, fg) in STAT_COLORS.items():
             ws.conditional_format("K32:M39", {"type": "formula", "criteria": f'=$K32="{label}"',
@@ -583,7 +616,10 @@ class Workbook:
                                      "border": {"none": True}})
         market_chart.set_title({"name": "Comparable listings by marketplace", "name_font": {"size": 12}})
         market_chart.set_legend({"position": "top", "font": {"size": 9}})
-        market_chart.set_x_axis({"min": 0, "major_gridlines": {"visible": False}, "num_font": {"size": 9}})
+        market_axis = {"min": 0, "major_gridlines": {"visible": False}, "num_font": {"size": 9}}
+        if not any(row["comparable_count"] for row in pricing):
+            market_axis.update(major_unit=1, max=1)
+        market_chart.set_x_axis(market_axis)
         market_chart.set_y_axis({"reverse": True, "num_font": {"size": 9}})
         chart_style(market_chart)
         ws.insert_chart("B14", market_chart, {"x_offset": 1, "y_offset": 3})
@@ -642,9 +678,9 @@ def list_validation(values):
             "error_title": "Select a valid value", "error_message": "Choose an item from the list."}
 
 
-def positive_validation(minimum):
-    return {"validate": "decimal", "criteria": "between", "minimum": minimum, "maximum": 1e9,
-            "error_title": "Enter a valid USD amount", "error_message": "Enter a number within the allowed range."}
+def positive_validation(minimum, maximum=1e9):
+    return {"validate": "decimal", "criteria": "between", "minimum": minimum, "maximum": maximum,
+            "error_title": "Enter a valid amount", "error_message": "Enter a number within the allowed range."}
 
 
 def chart_style(chart):

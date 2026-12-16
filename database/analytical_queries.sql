@@ -1,4 +1,4 @@
--- Run with sqlite3 .local/demo.sqlite < database/analytical_queries.sql
+-- Run with sqlite3 .local/workspace.sqlite < database/analytical_queries.sql
 -- Price and liquidity by marketplace and category (all observed history).
 SELECT marketplace, category, COUNT(*) AS observations,
        SUM(status = 'Active') AS active_count, SUM(status = 'Sold') AS sold_count,

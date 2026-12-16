@@ -18,10 +18,4 @@ __pycache__/
 *.pem
 *.p12
 /outputs/*
-!/outputs/Product_Sourcing_Analysis.xlsx
 /data/*
-!/data/sample/
-/data/sample/*
-!/data/sample/comparables.csv
-!/data/sample/opportunities.csv
-!/data/sample/inventory.csv

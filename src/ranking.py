@@ -12,7 +12,7 @@ def clamp(value):
     return max(0, min(1, value))
 
 
-def score(metrics, demand, confidence, policy):
+def score(metrics, demand, confidence, policy, sold_price_evidence=True):
     targets, weights, thresholds = (policy[key] for key in ("targets", "weights", "thresholds"))
     net, roi, days = metrics["net_profit"], metrics["roi"], metrics["days"]
     velocity = metrics["velocity"]
@@ -33,6 +33,8 @@ def score(metrics, demand, confidence, policy):
         reason = "No expected profit"
     elif roi is None or days is None:
         reason = "ROI or resale time unavailable"
+    elif not sold_price_evidence:
+        reason = "Confirmed sold prices unavailable"
     elif confidence < policy["minimum_confidence"]:
         reason = "Below confidence floor"
     elif net < policy["minimum_profit"] or roi < policy["minimum_roi"]:
@@ -71,17 +73,18 @@ def rank_opportunities(conn, prices, settings, as_of):
             financials = evaluate(opportunity["purchase_price"], opportunity["acquisition_expenses"],
                                   comp["estimate"], comp["days"], fees, policy)
             points, decision, gate, contributions = score(financials, comp["sold_count"],
-                                                          comp["confidence"], policy)
+                                                          comp["confidence"], policy, bool(comp["priced_sales"]))
             candidates.append(dict(**dict(opportunity), **financials, marketplace=market,
                                    sold_count=comp["sold_count"], confidence=comp["confidence"],
-                                   points=points, decision=decision, gate=gate, contributions=contributions))
+                                   priced_sales=comp["priced_sales"], points=points, decision=decision,
+                                   gate=gate, contributions=contributions))
         if not candidates:
             zero_fees = {key: 0 for key in next(iter(settings["marketplaces"].values()))}
             financials = evaluate(opportunity["purchase_price"], opportunity["acquisition_expenses"],
                                   None, None, zero_fees, policy)
             points, decision, gate, contributions = score(financials, 0, 0, policy)
             candidates.append(dict(**dict(opportunity), **financials, marketplace=None, sold_count=0,
-                                   confidence=0, points=points, decision=decision, gate=gate,
+                                   confidence=0, priced_sales=0, points=points, decision=decision, gate=gate,
                                    contributions=contributions))
         ranked.append(max(candidates, key=lambda row: (
             -RECOMMENDATIONS.index(row["decision"]), row["points"], row["confidence"], row["net_profit"] or 0

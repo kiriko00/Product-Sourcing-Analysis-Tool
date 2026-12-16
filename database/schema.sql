@@ -20,6 +20,12 @@ CREATE TABLE IF NOT EXISTS marketplaces (
     name TEXT NOT NULL UNIQUE
 );
 
+CREATE TABLE IF NOT EXISTS research_targets (
+    product_id TEXT NOT NULL REFERENCES products(product_id),
+    condition TEXT NOT NULL CHECK (condition IN ('New', 'Like New', 'Good', 'Fair')),
+    PRIMARY KEY (product_id, condition)
+);
+
 CREATE TABLE IF NOT EXISTS marketplace_fees (
     marketplace_id INTEGER PRIMARY KEY REFERENCES marketplaces(marketplace_id),
     selling_rate REAL NOT NULL CHECK (selling_rate >= 0 AND selling_rate < 1),
@@ -35,19 +41,22 @@ CREATE TABLE IF NOT EXISTS comparable_listings (
     product_id TEXT NOT NULL REFERENCES products(product_id),
     condition TEXT NOT NULL CHECK (condition IN ('New', 'Like New', 'Good', 'Fair')),
     marketplace_id INTEGER NOT NULL REFERENCES marketplaces(marketplace_id),
-    asking_price REAL NOT NULL CHECK (asking_price BETWEEN 0.01 AND 1000000000),
+    asking_price REAL CHECK (asking_price BETWEEN 0.01 AND 1000000000),
     sold_price REAL CHECK (sold_price BETWEEN 0.01 AND 1000000000),
-    shipping_cost REAL NOT NULL CHECK (shipping_cost BETWEEN 0 AND 1000000000),
+    shipping_cost REAL CHECK (shipping_cost BETWEEN 0 AND 1000000000),
     currency TEXT NOT NULL CHECK (currency = 'USD'),
-    listing_date TEXT NOT NULL CHECK (date(listing_date, '+0 days') IS listing_date),
+    listing_date TEXT CHECK (date(listing_date, '+0 days') IS listing_date),
     sale_date TEXT CHECK (date(sale_date, '+0 days') IS sale_date),
     status TEXT NOT NULL CHECK (status IN ('Active', 'Sold')),
     observation_date TEXT NOT NULL CHECK (date(observation_date, '+0 days') IS observation_date),
     source_url TEXT,
-    source_type TEXT NOT NULL CHECK (source_type IN ('Synthetic', 'Manual', 'Authorized Export', 'Authorized API')),
+    source_type TEXT NOT NULL CHECK (source_type IN ('Synthetic', 'Manual', 'Public Listing', 'Authorized Export', 'Authorized API')),
+    evidence_ref TEXT,
+    CHECK (source_type <> 'Public Listing' OR source_url IS NOT NULL),
     CHECK (listing_date <= observation_date),
     CHECK ((status = 'Active' AND sold_price IS NULL AND sale_date IS NULL)
-        OR (status = 'Sold' AND sale_date IS NOT NULL AND listing_date <= sale_date AND sale_date <= observation_date))
+        OR (status = 'Sold' AND (sale_date IS NULL OR
+           ((listing_date IS NULL OR listing_date <= sale_date) AND sale_date <= observation_date))))
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS comparable_source_url
@@ -137,7 +146,8 @@ CREATE TABLE IF NOT EXISTS workbook_exports (
 CREATE VIEW IF NOT EXISTS listing_details AS
 SELECT l.listing_id, p.product_id, p.title, p.brand, p.model, p.category, p.size,
        l.condition, m.name AS marketplace, l.asking_price, l.sold_price, l.shipping_cost,
-       l.currency, l.listing_date, l.sale_date, l.status, l.observation_date, l.source_url, l.source_type
+       l.currency, l.listing_date, l.sale_date, l.status, l.observation_date, l.source_url, l.source_type,
+       l.evidence_ref
 FROM comparable_listings l JOIN products p USING (product_id) JOIN marketplaces m USING (marketplace_id);
 
 CREATE VIEW IF NOT EXISTS inventory_details AS

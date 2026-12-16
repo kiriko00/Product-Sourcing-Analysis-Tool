@@ -59,7 +59,21 @@ def summarize(group, as_of, settings):
     quantiles = (None,) * 4 if distribution.empty else tuple(
         float(value) for value in distribution.quantile([0, 0.25, 0.75, 1])
     )
-    days, low, high = resale_timing(sold, settings)
+    timed = sold.dropna(subset=["listing_date"])
+    undated_sales = int(((group["status"] == "Sold") & group["sale_date"].isna()).sum())
+    days, low, high = resale_timing(timed, settings)
+    if group.empty:
+        gap = "No evidence recorded"
+    elif sold.empty:
+        gap = "Sale dates missing" if undated_sales else "No recent dated sales"
+    elif not len(sales):
+        gap = "Recent sold prices missing"
+    elif days is None:
+        gap = "Listing dates missing for timing" if len(timed) < len(sold) else "Too few timed sales"
+    elif len(sales) < 3:
+        gap = "Too few priced sales"
+    else:
+        gap = "Price and timing available"
     return dict(
         active_count=len(active), sold_count=len(sold), comparable_count=len(active) + len(sold),
         priced_sales=len(sales), ask_average=ask_avg, ask_median=ask_median,
@@ -68,6 +82,7 @@ def summarize(group, as_of, settings):
         estimate=max(0.01, round(estimate, 2)) if estimate is not None else None,
         listing_price=max(0.01, round(estimate * settings["listing_markup"], 2)) if estimate is not None else None,
         basis=basis, confidence=round(confidence, 6), days=days, days_low=low, days_high=high,
+        gap=gap, timed_sales=len(timed), undated_sales=undated_sales,
     )
 
 
@@ -81,7 +96,8 @@ def analyze_prices(conn, as_of, settings):
     pairs = conn.execute(
         """SELECT product_id, condition FROM comparable_listings WHERE observation_date <= ?
            UNION SELECT product_id, condition FROM sourcing_opportunities
-           UNION SELECT product_id, condition FROM inventory ORDER BY 1, 2""", (as_of,)
+           UNION SELECT product_id, condition FROM inventory
+           UNION SELECT product_id, condition FROM research_targets ORDER BY 1, 2""", (as_of,)
     )
     products = {row["product_id"]: dict(row) for row in conn.execute("SELECT * FROM products")}
     available = defaultdict(list)

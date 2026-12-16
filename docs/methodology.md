@@ -4,7 +4,7 @@
 
 Product identity uses brand, model or style, category, and size or variant. The import normalizes text with Unicode NFKC, collapsed whitespace and case folding before comparing the identity. Titles remain display labels. A product ID must always resolve to the same identity, and an identity can have only one product ID. Analysis keeps condition and marketplace separate. A reseller can encode a color, material or width in the model or size when it materially affects comparability.
 
-A listing qualifies only if its observation date is on or before the report date. Within the default 120-day lookback, sold records qualify by sale date and active records by observation date. The window includes the report date. The import retains the latest valid observation for each listing ID. Reports on an earlier date can omit an older observation replaced by a later one.
+A listing qualifies only if its observation date is on or before the report date. Within the default 120-day lookback, sold records qualify by sale date and active records by observation date. The window includes the report date. Undated sales remain source observations and are excluded from recent price, demand, and timing metrics. The import retains the latest valid observation for each listing ID. Reports on an earlier date can omit an older observation replaced by a later one.
 
 For each marketplace and exact product-condition pair:
 
@@ -17,9 +17,9 @@ For each marketplace and exact product-condition pair:
 
 ## Resale time and demand
 
-The timing proxy measures days between listing and completed sale for the same product, condition and marketplace, restricted to the recent sale cohort. It includes known sale dates even when the actual price is unavailable. Same-day sales count as one modeled day so profit-per-day remains defined. A median needs at least three completed sales by default. The middle 50% of observed durations (P25 to P75) needs at least five. These limits are configurable.
+The timing proxy requires both dates and measures days between listing and completed sale for the same product, condition and marketplace, restricted to the recent sale cohort. It includes known sale dates even when the actual price is unavailable. Same-day sales count as one modeled day so profit-per-day remains defined. A median needs at least three completed sales by default. The middle 50% of observed durations (P25 to P75) needs at least five. These limits are configurable.
 
-An active listing has a known minimum duration, from listing date to observation date, and is right-censored. The sold-only median excludes these records, so selection bias can make the proxy optimistic. Timing quartiles describe the past sold sample and provide no prediction interval. Strong purchase recommendations require a timing estimate. This project has no independent historical evaluation or demonstrated prediction accuracy.
+An active listing has a known minimum duration, from listing date to observation date, and is right-censored. The sold-only median excludes these records, so selection bias can make the proxy optimistic. Timing quartiles describe the past sold sample and provide no prediction interval. Buy-tier recommendations require a timing estimate and at least one eligible actual sold price. This project has no independent historical evaluation or demonstrated prediction accuracy.
 
 ## Purchasing economics
 
@@ -39,13 +39,13 @@ The price basis is the USD item price. The model assumes the seller pays the out
 | Profit per day | Expected net profit ÷ estimated resale days |
 | Maximum purchase price | `min(P − minimum profit, P / (1 + minimum ROI)) − acquisition expenses`, where `P` is estimated resale after selling costs |
 
-The maximum offer rounds down to cents. A negative result means the profit and ROI floors are infeasible even at a zero purchase price. Unknown prices, unknown resale times and zero denominators produce unavailable metrics. USD inputs require cents and an explicit zero for a known zero cost. Rates and calculations use full precision before display rounding. Fee inputs are illustrative across all six marketplaces. The repository does not supply live fees, taxes, foreign exchange rates, or payout reconciliations.
+The maximum offer rounds down to cents. A negative result means the profit and ROI floors are infeasible even at a zero purchase price. Unknown prices, unknown resale times and zero denominators produce unavailable metrics. USD inputs require cents and an explicit zero for a known zero cost. Rates and calculations use full precision before display rounding. Factory fee assumptions are illustrative across all six marketplaces. The workbook supports editable selling rates, processing fees, shipping, packaging, minimum profit, and minimum ROI. Saved inputs override their defaults after sync. The repository does not supply live fees, taxes, foreign exchange rates, or payout reconciliations.
 
 ## Score and marketplace selection
 
 Each metric contributes its configured weight times its normalized value times 100. ROI, profit, velocity, and sales count divide by fixed benchmarks and clamp to [0, 1]. Speed uses `max(0, 1 − median days / speed benchmark)`. Confidence already uses [0, 1]. Missing score components contribute zero. Fixed benchmarks mean an opportunity's underlying score does not depend on which other opportunities are present.
 
-An opportunity with no estimate or nonpositive expected profit is Avoid at zero points. Missing ROI or timing, below-floor confidence, or a missed profit or ROI minimum blocks Buy tiers and caps the score below the Buy threshold. Eligible opportunities follow the configured Strong Buy, Buy and Monitor thresholds in descending order.
+An opportunity with no estimate or nonpositive expected profit is Avoid at zero points. Missing ROI, timing or confirmed sold prices, below-floor confidence, or a missed profit or ROI minimum blocks Buy tiers and caps the score below the Buy threshold. Eligible opportunities follow the configured Strong Buy, Buy and Monitor thresholds in descending order.
 
 The engine evaluates every marketplace with price evidence. It selects the best recommendation tier, then the highest score, confidence and net profit. Exact ties follow the stable marketplace order. It sorts opportunities by descending score and uses opportunity ID to break ties on refresh. Excel recalculates financials, score and rank for the selected marketplace after cost edits. The Excel rank uses current row order for score ties. Marketplace reselection and evidence changes require a CLI refresh. The dashboard values sum or average applicable rows and show realized inventory performance separately.
 
@@ -59,6 +59,6 @@ Trailing inventory turnover is the period acquisition cost of sold units divided
 
 ## Authorized data extensions
 
-Use official APIs where marketplace access and license terms allow it, or export an authorized marketplace or reseller account data file. An adapter can map platform IDs, sold status, date and price fields to the comparable schema, use a stable marketplace-prefixed listing ID, and tag the source Authorized API or Authorized Export. Retain the observation date and original URL where disclosure is permitted. Store raw exports privately. A future integration can reuse the same validations and transaction boundaries. The demo functions entirely from local generated data.
+Start with accessible public listing pages and evidence supplied by the user. Use official APIs or exports where marketplace access and license terms allow it. An adapter can map platform IDs, sold status, date and price fields to the comparable schema, use a stable marketplace-prefixed listing ID, and tag the source Authorized API or Authorized Export. Retain the observation date and original URL where disclosure is permitted. Store raw exports privately. A future integration can reuse the same validations and transaction boundaries. Use the operational workspace for actual observations. [Research workflow](research_workflow.md)
 
 Validation on real data would need known observation coverage, held-out sales collected after each forecast cutoff, and reported price and timing errors by marketplace and category. Survival modeling could include active listing durations if collection dates, delisting and censoring are reliable.

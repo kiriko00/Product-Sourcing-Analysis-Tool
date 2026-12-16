@@ -1,13 +1,14 @@
 from contextlib import closing
+import csv
 import shutil
 
 import pytest
 from openpyxl import load_workbook
 
-from main import DEMO_OUTPUT, main
+from main import LOCAL_OUTPUT, main
 from src.database import MARKETS, connect
 from src.excel_export import SHEETS
-from src.ingestion import COMPARABLE, INVENTORY, OPPORTUNITY
+from src.ingestion import COMPARABLE, INVENTORY, OPPORTUNITY, TARGET
 
 
 def columns(sheet):
@@ -82,7 +83,7 @@ def test_end_to_end_demo_workflow_with_round_trip_and_stale_edit_protection(tmp_
     assert main([*base_args, "workbook", "--output", str(report)]) == 1
     assert report.read_bytes() == edited_bytes
     assert main([*base_args, "sync-workbook", str(report)]) == 0
-    assert main([*base_args, "workbook", "--output", str(DEMO_OUTPUT)]) == 1
+    assert main([*base_args, "workbook", "--output", str(LOCAL_OUTPUT)]) == 1
     assert main([*base_args, "workbook", "--output", str(report)]) == 0
     with closing(connect(db)) as conn:
         assert conn.execute("SELECT recommendation FROM analysis_results WHERE opportunity_id=?",
@@ -106,9 +107,84 @@ def test_end_to_end_demo_workflow_with_round_trip_and_stale_edit_protection(tmp_
 def test_empty_personal_workspace_and_reset_isolation(tmp_path):
     db = tmp_path / "personal.sqlite"
     report = tmp_path / "personal.xlsx"
-    assert main(["--db", str(db), "init-db"]) == 0
-    assert main(["--db", str(db), "workbook", "--output", str(report)]) == 0
+    assert main(["--db", str(db), "refresh", "--output", str(report)]) == 0
     assert main(["--db", str(db), "reset-demo", "--yes"]) == 1
     assert main(["--db", str(db), "demo", "--output", str(report)]) == 1
     with closing(connect(db)) as conn:
         assert conn.execute("SELECT value FROM workspace_metadata WHERE key='mode'").fetchone()[0] == "personal"
+        assert conn.execute("SELECT COUNT(*) FROM comparable_listings").fetchone()[0] == 0
+
+
+def write_rows(path, fields, rows):
+    with path.open("w", newline="", encoding="utf-8") as stream:
+        writer = csv.DictWriter(stream, fieldnames=fields, extrasaction="ignore")
+        writer.writeheader()
+        writer.writerows(rows)
+    return str(path)
+
+
+def test_operational_batch_reports_gaps_and_persists_financial_edits(tmp_path, listing, capsys):
+    db = tmp_path / "workspace.sqlite"
+    report = tmp_path / "working.xlsx"
+    base = ["--db", str(db), "--as-of", "2026-01-15"]
+    files = [
+        "--targets", write_rows(tmp_path / "targets.csv", TARGET,
+                                [listing, dict(listing, product_id="P-002", size="US 10")]),
+        "--comparables", write_rows(tmp_path / "comps.csv", COMPARABLE, [
+            dict(listing, listing_id="P-001-sale-unknown", status="Sold", listing_date=None, sold_price=150,
+                 asking_price=None, shipping_cost=None, source_url=None, evidence_ref="Test export row 2"),
+            *[dict(listing, listing_id=f"sale-{i}", status="Sold", sale_date="2026-01-10",
+                   sold_price=120 + i, source_url=None) for i in range(5)],
+        ]),
+        "--opportunities", write_rows(tmp_path / "offers.csv", OPPORTUNITY, [
+            dict(opportunity_id="O-1", product_id="P-001", condition="Good", purchase_price=24, acquisition_expenses=2),
+        ]),
+    ]
+    assert main([*base, "refresh", *files, "--output", str(report)]) == 0
+    assert "no evidence recorded" in capsys.readouterr().out
+    with closing(connect(db)) as conn:
+        assert conn.execute("SELECT COUNT(*) FROM research_targets").fetchone()[0] == 2
+        assert conn.execute("SELECT COUNT(*) FROM comparable_listings").fetchone()[0] == 6
+        prior_profit = conn.execute("SELECT net_profit FROM analysis_results").fetchone()[0]
+    book = load_workbook(report)
+    pricing = book["Pricing Analysis"]
+    assert pricing.cell(7, columns(pricing)["sold_without_date"]).value == 1
+    assert pricing.cell(7, columns(pricing)["sold_in_window"]).value == 5
+    assm = book["Assumptions and Settings"]
+    assert len(assm.data_validations.dataValidation) == 4
+    assert assm["C7"].fill.fgColor.rgb.endswith("FFF2D7")
+    assert book["Purchasing Decisions"]["S7"].data_type == "f"
+    stale = tmp_path / "stale.xlsx"
+    shutil.copyfile(report, stale)
+    assm["C7"] = 0.21
+    assm["C17"] = 35
+    book.save(report)
+    book.close()
+
+    assert main([*base, "refresh", "--sync", str(report)]) == 0
+    with closing(connect(db)) as conn:
+        assert conn.execute("SELECT selling_rate FROM marketplace_fees JOIN marketplaces USING (marketplace_id) "
+                            "WHERE name='eBay'").fetchone()[0] == 0.21
+        new_profit, resale = conn.execute("SELECT net_profit, expected_resale FROM analysis_results").fetchone()
+        assert new_profit == pytest.approx(prior_profit - resale * 0.08)
+    assert main([*base, "refresh", "--output", str(report)]) == 0
+    refreshed = load_workbook(report, data_only=True)
+    assert refreshed["Assumptions and Settings"]["C7"].value == 0.21
+    assert refreshed["Assumptions and Settings"]["C17"].value == 35
+    refreshed.close()
+    book = load_workbook(stale)
+    book["Assumptions and Settings"]["C7"] = 0.27
+    book.save(stale)
+    book.close()
+    assert main([*base, "refresh", "--sync", str(stale)]) == 1
+    assert "Financial assumptions have changed" in capsys.readouterr().err
+    book = load_workbook(report)
+    book["Assumptions and Settings"]["C7"] = None
+    book.save(report)
+    book.close()
+    unsynced = report.read_bytes()
+    assert main([*base, "refresh", "--sync", str(report)]) == 1
+    assert report.read_bytes() == unsynced
+    with closing(connect(db)) as conn:
+        assert conn.execute("SELECT selling_rate FROM marketplace_fees JOIN marketplaces USING (marketplace_id) "
+                            "WHERE name='eBay'").fetchone()[0] == 0.21

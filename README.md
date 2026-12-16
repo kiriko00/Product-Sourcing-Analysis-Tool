@@ -1,109 +1,91 @@
 # Product Sourcing Analysis
 
+This project is a recreated and enhanced version of a product sourcing and market analysis tool I previously used in my reselling business. The original tool was developed and maintained outside of GitHub. This repository documents its functionality, analytical methodology, and technical implementation while keeping proprietary business data private.
+
 **Decide what to buy, what to offer, and where to resell it.** An independent reseller can compare completed sales and active listings, estimate take-home profit after fees and shipping, and see how long a purchase may tie up cash. The Excel dashboard brings sourcing decisions and realized inventory performance into one workbook.
 
-**[Download the demonstration Excel workbook](outputs/Product_Sourcing_Analysis.xlsx?raw=true)**
+## Start the operational workspace
 
-The sample includes **7,258 synthetic comparable listings**, **125 product variants**, **125 potential purchases**, and **41 inventory records** across eBay, Depop, Poshmark, Grailed, Vinted, and Facebook Marketplace. At the January 15, 2026 cutoff, the model flags **30** opportunities as Buy or Strong Buy. Across all priced opportunities, including expected losses, potential net profit totals **$1,416.23**. Open stock holds **$1,982.56** in acquisition capital, and completed inventory sales have earned **$65.60**. All observations and outcomes in this example are generated.
-
-![Rendered Excel executive dashboard with recommendation counts, market activity, and inventory performance](docs/screenshots/executive-dashboard.png)
-
-Workbook previews were rendered in LibreOffice Calc.
-
-## Run the demo
-
-Run these commands from the repository root with Python 3.9–3.12 installed.
+Run from the repository root with Python 3.9–3.12.
 
 ```sh
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
-python main.py demo
+python main.py
 ```
 
-On Windows, create the environment with `py -m venv .venv` and activate it with `.venv\Scripts\Activate.ps1` in PowerShell. The same install and demo commands then apply. The demo initializes `.local/demo.sqlite`, runs the analysis and generates or verifies the sample workbook. After you edit demo records, the default demo export moves to `.local/demo/` to keep the published example clean. No credentials, paid services, or network calls are needed after dependency installation.
+On Windows, create the environment with `py -m venv .venv` and activate it with `.\.venv\Scripts\Activate.ps1` in PowerShell. The default command opens or initializes `.local/workspace.sqlite` and generates `.local/Product_Sourcing_Analysis.xlsx`. A fresh workspace starts empty. Keep source files and research notes in `.local/research/` so Git ignores them.
 
-## What you can do in Excel
+## Request sourcing research in Codex
 
-| Worksheet | What it helps you decide |
+> Research a Patagonia Better Sweater in men's size M and Good condition on eBay and Depop. My offer is $28 plus $5 inbound shipping. Record verified sales and asking prices, recalculate my decisions, and refresh Excel.
+
+Codex can work from accessible public listing pages, links, screenshots, pasted observations, CSV, or Excel exports. The importer supports eBay, Depop, Poshmark, Grailed, Vinted, and Facebook Marketplace. Codex prepares the evidence for import and identifies gaps. Accepted listings retain their source and observation date, and unavailable optional fields stay blank in SQLite and Excel. [Codex research workflow](docs/research_workflow.md)
+
+Import normalized files, run the analysis, and update Excel together with one command:
+
+```sh
+python main.py refresh --targets .local/research/targets.csv \
+  --comparables .local/research/observations.csv \
+  --opportunities .local/research/offers.csv
+```
+
+Pass whichever files are available. Add `--inventory FILE` to import inventory and sale records. Each option can be repeated. CSV and standalone XLSX use row 1 headers. XLSX imports read the active sheet by default. [Input columns and accepted values](docs/data_dictionary.md)
+
+## Work in Excel
+
+| Worksheet | What it helps you do |
 | --- | --- |
-| Executive Dashboard | Review the highest-ranked purchases, compare marketplace activity, and track tied-up cash and realized profit. |
-| Pricing Analysis | Filter exact product variants and conditions by marketplace. Compare sold and asking prices separately, inspect the price distribution, and see the sample size and timing range. |
-| Purchasing Decisions | Type a new purchase price or acquisition expense. See the expected profit, ROI, score, ranking and recommendation update for the currently modeled marketplace. |
-| Inventory Management | Track acquisition, listing and sale details. See aging actions, realized ROI and variance from the recorded profit plan. |
-| Comparable Listings | Inspect the source observations and their provenance. |
-| Assumptions and Settings | Inspect the fee schedule, shipping assumptions, scoring benchmarks, and allowed Product IDs. |
-| Instructions and Methodology | Follow the workflow and interpret the estimates. |
+| Executive Dashboard | Review ranked purchases, marketplace evidence, tied-up cash, and realized profit. |
+| Pricing Analysis | Filter exact product variants by condition and marketplace. See the missing sold prices and dates, price distribution, and timing coverage. |
+| Purchasing Decisions | Edit cost inputs and see profit, ROI, rank, and recommendation recalculate for the selected marketplace. |
+| Inventory Management | Record acquisition, listing, and sale details. Review aging, realized ROI, and variance from recorded plans. |
+| Comparable Listings | Inspect recorded observations and where they came from, including partial evidence. |
+| Assumptions and Settings | Edit selling and processing fees, shipping, packaging, minimum profit, and minimum ROI. |
+| Instructions and Methodology | Follow the working process and interpret results. |
 
-![Rendered purchasing worksheet showing scores, editable costs, and recommendation colors](docs/screenshots/purchasing-decisions.png)
-
-Amber cells contain editable inputs. Keep existing record IDs stable. New rows need unique IDs and an existing Product ID. Change product identity or condition and refresh the workbook to reselect evidence. The workbook uses standard Excel tables, filters, validation, conditional formats and charts, with financial formulas and saved results. Macros are unnecessary.
-
-## Save edits and refresh
-
-Use a private working copy to try the round trip with synthetic data:
+The workbook uses standard Excel tables, filters, formulas, charts, and conditional formatting. Change amber inputs, then save and close Excel before running:
 
 ```sh
-python main.py demo --output .local/practice.xlsx
-# Edit Purchasing Decisions or Inventory Management and save the workbook in Excel.
-python main.py --demo-workspace sync-workbook .local/practice.xlsx
-python main.py --demo-workspace workbook --output .local/practice.xlsx
+python main.py refresh --sync .local/Product_Sourcing_Analysis.xlsx
 ```
 
-Sync imports both input tables in one transaction. It checks stable IDs and the hidden record version before updating an existing row. A stale edit or invalid row rejects the entire sync. Add new records beneath the table with a blank Record Version. Deleting a row in Excel leaves the database record intact. Sync persists the input fields. Refresh rebuilds the workbook's presentation and recomputes the marketplace choice. Keep a backup if you add custom formulas, sheets or formatting.
+Excel formulas update profit, ROI, scores, and ranks for the selected marketplace as you edit costs or financial assumptions. Sync saves those inputs and any sourcing or inventory edits to SQLite. Refresh then reevaluates marketplace selection. Keep stable IDs and hidden versions intact. To add rows, enter a unique ID and leave Record Version blank. Deleting an Excel row leaves its SQLite record intact. Refresh leaves the saved file in place if it detects a conflicting edit or an unexpected change to the destination. [Round-trip workflow](docs/research_workflow.md)
 
-For your own data, initialize the personal workspace and place inputs and output inside `.local/`. Use the column definitions from the data dictionary and stable IDs from your own exports. Omit `--demo-workspace` for a personal sync. [Data dictionary](docs/data_dictionary.md)
+## Other commands
 
-```sh
-python main.py init-db
-python main.py import-comps .local/my-comparables.csv
-python main.py import-opportunities .local/my-opportunities.xlsx --sheet Opportunities
-python main.py import-inventory .local/my-inventory.xlsx --sheet Inventory
-python main.py workbook
-# After editing and saving the generated .local/Product_Sourcing_Analysis.xlsx
-python main.py sync-workbook .local/Product_Sourcing_Analysis.xlsx
-python main.py workbook
-```
-
-Refresh checks the destination file's fingerprint before replacing it. If it sees an unexpected change, sync the saved workbook or export to another filename. Use `--replace-workbook` only when you intend to discard changes in an existing destination.
-
-## Command reference
-
-Pass global options before the subcommand, for example `python main.py --demo-workspace --as-of 2026-01-15 rank`. CSV and standalone XLSX imports accept field headers on row 1 by default. For Excel, `--sheet NAME` selects a tab and `--header-row N` locates the header. Use `sync-workbook` for the generated workbook.
+Global options go before the subcommand. Use `--db PATH` for a separate workspace, `--config PATH` for configuration defaults, and `--as-of YYYY-MM-DD` for a report cutoff. The operational report uses today's date by default.
 
 | Command after `python main.py` | Action |
 | --- | --- |
-| `demo [--output PATH]` | Seed the dedicated synthetic database once, analyze, rank and export. |
-| `generate-demo-data [--directory DIR]` | Write the three deterministic synthetic CSVs. Existing differing files are protected. |
-| `init-db` | Initialize SQLite and load configured fees. |
-| `import-comps PATH` | Validate and import comparable listings. A later compatible snapshot can update an existing listing by ID. |
-| `import-opportunities PATH` | Insert or update sourcing records by opportunity ID. |
-| `import-inventory PATH` | Insert or update inventory and completed sales by inventory ID. |
-| `analyze` | Print counts of product-condition pairs, market comparisons and price estimates. |
-| `rank` | Store the ranked results in SQLite and print the top ten. |
-| `sync-workbook PATH` | Import both editable worksheet inputs with stale-edit detection. |
-| `workbook [--output PATH]` | Refresh models and rankings from SQLite and generate the Excel workbook. |
-| `reset-demo --yes` | Clear synthetic workspace records. Existing workbook files stay on disk. |
-
-Global options include `--db PATH`, `--config PATH`, `--as-of YYYY-MM-DD` and `--demo-workspace`. Personal report dates default to today. The demo uses the fixed January 15, 2026 cutoff.
+| `refresh [--targets FILE] [--comparables FILE] [--opportunities FILE] [--inventory FILE]` | Import, rerank, and export. Use `--sync PATH` for saved workbook edits or `--output PATH` for a separate workbook. |
+| `init-db` | Initialize SQLite and load marketplace fee configuration. |
+| `import-targets PATH` | Register variants and conditions before evidence is available. |
+| `import-comps PATH`, `import-opportunities PATH`, `import-inventory PATH` | Import records separately. Use `--sheet NAME` and `--header-row N` for standalone Excel exports. |
+| `analyze`, `rank` | Review evidence coverage or calculate rankings in SQLite. |
+| `workbook`, `sync-workbook PATH` | Export or persist workbook inputs as separate steps. |
 
 ## How the model works
 
-Python handles ingestion and orchestration. SQLite stores normalized records and the latest ranking snapshot. Pandas groups the marketplace observations and NumPy calculates quantiles and weighted prices. XlsxWriter generates the Excel workbook. OpenPyXL reads uploaded sheets and verifies output structure and saved values. Pytest and GitHub Actions cover core calculations and the round trip.
+Python validates local CSV and Excel imports and coordinates refreshes. SQLite stores normalized records and the latest ranking snapshot. The analysis groups marketplace observations with pandas and uses NumPy for weighted medians and timing quartiles. XlsxWriter generates the Excel workbook with cached formula results. openpyxl reads Excel imports and is used by the tests to verify workbook structure and saved values.
 
 ```mermaid
 flowchart LR
-    A["Authorized exports or a synthetic generator"] --> B["CSV / XLSX validation"]
+    A["Public listings or supplied evidence"] --> I["Local CSV or XLSX inputs"]
+    I --> B["Python validation"]
     B --> C[("SQLite workspace")]
     C --> D["Condition-matched pricing and sold-time proxy"]
     D --> E["Marketplace economics and ranking"]
     E --> C
     E --> F["Excel decision workbook"]
     C --> F
-    F -->|"Sync sourcing and inventory edits"| B
+    F -->|"Sync sourcing, inventory and financial edits"| B
 ```
 
-Pricing uses exact brand, model, category and variant identity, with the same condition and marketplace. Recent sold prices feed a recency-weighted median. When sold prices are unavailable, a discounted asking price gives a provisional estimate. Timing is a **sold-only median proxy**. Active records are right-censored, and a sold-only sample can understate the wait for slow or unsold items.
+Pricing matches exact brand, model, category, and variant, then groups observations by condition and marketplace. By default, it uses a 120-day window and a 45-day weighting half-life for completed sales. It applies an interquartile-range outlier filter when at least five priced observations are available in the relevant sold or asking-price series. If eligible sold prices are unavailable, 85% of the median eligible active ask gives a provisional estimate. The resale-time estimate is the median days from listing to sale, using completed sales with both dates. This can understate the wait for slow or unsold items.
+
+Expected profit subtracts acquisition costs, selling and processing fees, outbound shipping, and packaging from estimated resale proceeds. ROI divides expected profit by acquisition cost. Profit per day divides expected profit by estimated days to sell. The maximum purchase price uses both the minimum profit and ROI thresholds.
 
 | Component | Weight | Full-score benchmark |
 | --- | ---: | --- |
@@ -114,15 +96,16 @@ Pricing uses exact brand, model, category and variant identity, with the same co
 | Market demand | 10% | 6 observed sales in the recent window |
 | Data confidence | 5% | 100% evidence score |
 
-The default Buy gates require positive profit, profit of at least $15, ROI of at least 25%, confidence of at least 50%, and an available resale time. Scores at or above 72 qualify for Strong Buy after the gates. A score of at least 53 qualifies for Buy, and 33 or higher can qualify for Monitor. Thresholds, fees, minimums and weights live in [config/settings.json](config/settings.json). [Formulas, sample rules and limitations](docs/methodology.md)
+The model combines six weighted components into a score from 0 to 100. Marketplace selection compares the recommendation tier first, then score, confidence, and expected net profit. The default Buy gates require expected profit of at least $15, ROI of at least 25%, confidence of at least 50%, an eligible completed sale with a recorded price, and an available resale-time estimate. Eligible scores of 72 and 53 are the thresholds for Strong Buy and Buy. A score of 33 or higher can qualify for Monitor. Synced financial inputs override their defaults in the local SQLite workspace. [Configuration](config/settings.json) · [Formulas and limitations](docs/methodology.md)
 
 ## Database design
 
-Foreign keys connect listings, offers and inventory to a unique product variant. Each marketplace has one fee schedule. A sold inventory unit can have one sales transaction. The analysis table stores one selected marketplace and rank per opportunity. Workspace metadata and workbook fingerprints support the local workflow.
+Foreign keys connect listings, offers, and inventory to a unique product variant. Each marketplace has one fee schedule, and each sold inventory unit can have one sales transaction. Research targets track product and condition combinations even before evidence is available. The latest analysis stores one rank per opportunity and a selected marketplace when a price estimate is available. `workspace_metadata` stores financial overrides and `workbook_exports` stores file fingerprints for safe refreshes. [SQLite schema](database/schema.sql)
 
 ```mermaid
 erDiagram
     PRODUCTS ||--o{ COMPARABLE_LISTINGS : identifies
+    PRODUCTS ||--o{ RESEARCH_TARGETS : tracks
     MARKETPLACES ||--o{ COMPARABLE_LISTINGS : hosts
     MARKETPLACES ||--|| MARKETPLACE_FEES : configures
     PRODUCTS ||--o{ SOURCING_OPPORTUNITIES : identifies
@@ -138,6 +121,10 @@ erDiagram
         text model
         text category
         text size
+    }
+    RESEARCH_TARGETS {
+        text product_id PK, FK
+        text condition PK
     }
     COMPARABLE_LISTINGS {
         text listing_id PK
@@ -183,7 +170,7 @@ erDiagram
 The [analytical queries](database/analytical_queries.sql) show joins, grouped aggregations, common table expressions, window functions, a subquery, market comparisons, inventory age bands and product-level realized ROI. With the SQLite command-line client installed:
 
 ```sh
-sqlite3 -header -column .local/demo.sqlite < database/analytical_queries.sql
+sqlite3 -header -column .local/workspace.sqlite < database/analytical_queries.sql
 ```
 
 ## Verification
@@ -192,12 +179,14 @@ sqlite3 -header -column .local/demo.sqlite < database/analytical_queries.sql
 python -m pytest -q
 ```
 
-Tests cover validation, SQLite constraints, product matching, pricing, fees, profit and ROI, resale timing, ranking, inventory aging, and Excel structure and cached formulas. The end-to-end test generates a demo workbook, edits both input tables, verifies that an unsynced file is protected, and verifies that changes survive sync and refresh. [GitHub Actions workflow](.github/workflows/tests.yml)
+Tests cover validation, SQLite constraints, product matching, pricing, fees, profit and ROI, resale timing, ranking, inventory aging, and Excel structure and cached formulas. The end-to-end tests cover operational import and refresh, evidence gaps, editable assumptions, and protection of unsynced and stale workbooks. [GitHub Actions workflow](.github/workflows/tests.yml)
 
-## Scope and next steps
+## Scope
 
 The model uses USD and illustrative fee schedules. Observed sales volume depends on the completeness of the import. Resale estimates have no out-of-sample performance evidence. The timing range describes completed sales and can miss slower, censored inventory. The active-listing price is an asking observation. Shipping is modeled separately. Taxes, currency conversion and post-sale refunds are outside the current model.
 
 An authorized API or licensed export can map provider records to the existing comparable-listing schema, keeping native IDs, observation dates, and provenance. Useful next steps include an import history for full as-of replay, survival estimates with defensible censoring, and time-split validation on authorized real sales. [Methodology and integration notes](docs/methodology.md)
+
+An optional synthetic test fixture runs only with `python main.py demo`. Its SQLite database and workbook stay under separate paths in `.local/`. The operational workspace rejects synthetic imports.
 
 MIT licensed. [License](LICENSE)

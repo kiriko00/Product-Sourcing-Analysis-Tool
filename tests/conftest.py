@@ -24,4 +24,4 @@ def listing():
                 asking_price="130.00", sold_price=None, shipping_cost="8.00", currency="USD",
                 listing_date="2026-01-01", sale_date=None, status="Active",
                 observation_date="2026-01-10", source_url="https://example.com/listing/001",
-                source_type="Manual")
+                source_type="Manual", evidence_ref=None)

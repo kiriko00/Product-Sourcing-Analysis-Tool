@@ -10,7 +10,7 @@ from src.ingestion import COMPARABLE, INVENTORY, import_records, normalize_input
 @pytest.mark.parametrize("changes, message", [
     ({"asking_price": -1}, "asking_price"),
     ({"asking_price": "NaN"}, "asking_price"),
-    ({"shipping_cost": None}, "shipping_cost"),
+    ({"shipping_cost": -1}, "shipping_cost"),
     ({"shipping_cost": "1.001"}, "shipping_cost"),
     ({"currency": "CAD"}, "USD"),
     ({"condition": "Broken"}, "condition"),
@@ -18,7 +18,8 @@ from src.ingestion import COMPARABLE, INVENTORY, import_records, normalize_input
     ({"listing_date": "2026-02-30"}, "YYYY-MM-DD"),
     ({"observation_date": "2025-12-31"}, "observation_date"),
     ({"sold_price": 30}, "Active"),
-    ({"status": "Sold"}, "sale_date"),
+    ({"status": "Sold", "sale_date": "2026-01-11"}, "sale_date"),
+    ({"source_type": "Public Listing", "source_url": None}, "source_url"),
     ({"source_url": "file:///tmp/demo"}, "HTTP"),
 ])
 def test_invalid_listing(listing, changes, message):
@@ -110,3 +111,17 @@ def test_correct_both_listing_and_sale_dates(conn, listing):
     assert conn.execute("SELECT listing_date, sale_date FROM inventory_details").fetchone()[:] == (
         "2026-01-10", "2026-01-12"
     )
+
+
+def test_partially_observed_sale_can_be_enriched_without_losing_known_values(conn, listing):
+    partial = dict(listing, status="Sold", asking_price=None, sold_price=110, shipping_cost=None,
+                   listing_date=None, evidence_ref="Private test evidence, row 3")
+    assert import_records(conn, [(2, partial)], COMPARABLE, "personal") == 1
+    first_report = dict(partial, sale_date="2026-01-09", sold_price=None)
+    assert import_records(conn, [(2, first_report)], COMPARABLE, "personal") == 1
+    assert import_records(conn, [(2, partial)], COMPARABLE, "personal") == 0
+    followup = dict(partial, observation_date="2026-01-11", sold_price=None, sale_date="2026-01-09")
+    assert import_records(conn, [(2, followup)], COMPARABLE, "personal") == 1
+    saved = conn.execute("SELECT asking_price, sold_price, shipping_cost, listing_date, sale_date, evidence_ref "
+                         "FROM comparable_listings").fetchone()
+    assert saved[:] == (None, 110, None, None, "2026-01-09", "Private test evidence, row 3")

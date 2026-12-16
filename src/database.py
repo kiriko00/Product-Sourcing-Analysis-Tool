@@ -15,8 +15,10 @@ RANK_METRICS = ("roi", "speed", "profit", "velocity", "demand", "confidence")
 
 def load_settings(path):
     with Path(path).open(encoding="utf-8") as file:
-        settings = json.load(file)
+        return validate_settings(json.load(file))
 
+
+def validate_settings(settings):
     def require(path, value, low, high, whole=False):
         if (type(value) not in (int, float) or not math.isfinite(value)
                 or not low <= value <= high or (whole and type(value) is not int)):
@@ -71,17 +73,35 @@ def connect(path):
 
 
 def initialize(conn, settings, mode):
+    conn.execute("BEGIN IMMEDIATE")
     tables = conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'").fetchall()
     if tables and not workspace_mode(conn, mode):
         raise ValueError(f"Database is not a {mode} workspace")
     schema = (ROOT / "database" / "schema.sql").read_text(encoding="utf-8")
-    conn.executescript("BEGIN IMMEDIATE;\n" + schema)
+    columns = [row["name"] for row in conn.execute("PRAGMA table_info(comparable_listings)")]
+    migrate = columns and "evidence_ref" not in columns
+    if migrate:
+        conn.execute("DROP VIEW IF EXISTS listing_details")
+        conn.execute("ALTER TABLE comparable_listings RENAME TO legacy_comparable_listings")
+        for index in ("comparable_source_url", "comparable_match", "comparable_sales"):
+            conn.execute(f"DROP INDEX IF EXISTS {index}")
+    statement = ""
+    for line in schema.splitlines(keepends=True):
+        statement += line
+        if sqlite3.complete_statement(statement):
+            conn.execute(statement)
+            statement = ""
+    if migrate:
+        # Column names here come from the prior application schema, not imported data.
+        previous = ", ".join('"' + column.replace('"', '""') + '"' for column in columns)
+        conn.execute(f"INSERT INTO comparable_listings ({previous}) SELECT {previous} FROM legacy_comparable_listings")
+        conn.execute("DROP TABLE legacy_comparable_listings")
     conn.execute("INSERT OR IGNORE INTO workspace_metadata VALUES ('mode', ?)", (mode,))
     if not workspace_mode(conn, mode):
         raise ValueError(f"Database is not a {mode} workspace")
     conn.executemany("INSERT OR IGNORE INTO marketplaces(name) VALUES (?)",
                      ((name,) for name in MARKETS))
-    apply_fees(conn, settings)
+    apply_fees(conn, effective_settings(conn, settings))
     conn.commit()
 
 
@@ -95,6 +115,27 @@ def workspace_mode(conn, mode):
 
 def marketplace_ids(conn):
     return {row["name"]: row["marketplace_id"] for row in conn.execute("SELECT * FROM marketplaces")}
+
+
+def financial_values(settings):
+    return {
+        "marketplaces": {name: {field: float(settings["marketplaces"][name][field])
+                                for field in FEE_FIELDS} for name in MARKETS},
+        "ranking": {key: float(settings["ranking"][key]) for key in ("minimum_profit", "minimum_roi")},
+    }
+
+
+def effective_settings(conn, settings):
+    row = conn.execute("SELECT value FROM workspace_metadata WHERE key = 'financial_overrides'").fetchone()
+    if row is None:
+        return settings
+    overrides = json.loads(row["value"])
+    return validate_settings({
+        **settings,
+        "marketplaces": {name: {**settings["marketplaces"][name], **overrides["marketplaces"].get(name, {})}
+                         for name in MARKETS},
+        "ranking": {**settings["ranking"], **overrides["ranking"]},
+    })
 
 
 def apply_fees(conn, settings):
