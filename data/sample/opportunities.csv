@@ -1,0 +1,126 @@
+opportunity_id,product_id,condition,purchase_price,acquisition_expenses,source,notes
+DO-001,DP-001,Fair,57.18,2.23,Synthetic local offer,Demonstration opportunity
+DO-002,DP-002,New,82.49,4.54,Synthetic estate sale,Demonstration opportunity
+DO-003,DP-003,Good,80.97,0.28,Synthetic local offer,Demonstration opportunity
+DO-004,DP-004,Like New,63.3,6.94,Synthetic local offer,Demonstration opportunity
+DO-005,DP-005,Like New,54.91,3.33,Synthetic local offer,Demonstration opportunity
+DO-006,DP-006,Fair,30.67,2.2,Synthetic thrift purchase,Demonstration opportunity
+DO-007,DP-007,Like New,85.49,3.18,Synthetic thrift purchase,Demonstration opportunity
+DO-008,DP-008,Good,47.11,2.48,Synthetic thrift purchase,Demonstration opportunity
+DO-009,DP-009,Good,41.58,11.14,Synthetic estate sale,Demonstration opportunity
+DO-010,DP-010,New,45.15,11.35,Synthetic thrift purchase,Demonstration opportunity
+DO-011,DP-011,New,27.6,8.59,Synthetic thrift purchase,Demonstration opportunity
+DO-012,DP-012,Good,36.41,6.62,Synthetic estate sale,Demonstration opportunity
+DO-013,DP-013,Like New,87.37,7.29,Synthetic local offer,Demonstration opportunity
+DO-014,DP-014,Good,31.5,10.12,Synthetic estate sale,Demonstration opportunity
+DO-015,DP-015,Like New,36.29,3.96,Synthetic estate sale,Demonstration opportunity
+DO-016,DP-016,Like New,160.54,8.49,Synthetic estate sale,Demonstration opportunity
+DO-017,DP-017,Like New,129.26,3.53,Synthetic estate sale,Demonstration opportunity
+DO-018,DP-018,Fair,119.62,2.07,Synthetic local offer,Demonstration opportunity
+DO-019,DP-019,Fair,92.76,1.14,Synthetic estate sale,Demonstration opportunity
+DO-020,DP-020,Good,87.88,0.7,Synthetic estate sale,Demonstration opportunity
+DO-021,DP-021,Good,20.83,10.25,Synthetic local offer,Demonstration opportunity
+DO-022,DP-022,Fair,18.11,4.59,Synthetic estate sale,Demonstration opportunity
+DO-023,DP-023,Like New,42.65,8.5,Synthetic local offer,Demonstration opportunity
+DO-024,DP-024,Good,39.26,8.91,Synthetic estate sale,Demonstration opportunity
+DO-025,DP-025,Fair,35.47,10.99,Synthetic thrift purchase,Demonstration opportunity
+DO-026,DP-026,Good,80.5,7.45,Synthetic local offer,Demonstration opportunity
+DO-027,DP-027,Good,60.52,7.79,Synthetic local offer,Demonstration opportunity
+DO-028,DP-028,Fair,56.1,9.14,Synthetic local offer,Demonstration opportunity
+DO-029,DP-029,Good,42.85,10.16,Synthetic thrift purchase,Demonstration opportunity
+DO-030,DP-030,New,77.37,8.87,Synthetic estate sale,Demonstration opportunity
+DO-031,DP-031,Good,13.39,0.04,Synthetic local offer,Demonstration opportunity
+DO-032,DP-032,Like New,18.32,9.59,Synthetic local offer,Demonstration opportunity
+DO-033,DP-033,Good,14.94,10.25,Synthetic local offer,Demonstration opportunity
+DO-034,DP-034,Good,32.38,1.77,Synthetic local offer,Demonstration opportunity
+DO-035,DP-035,Good,40.5,3.4,Synthetic thrift purchase,Demonstration opportunity
+DO-036,DP-036,Good,150.61,4.04,Synthetic estate sale,Demonstration opportunity
+DO-037,DP-037,Like New,75.26,10.86,Synthetic estate sale,Demonstration opportunity
+DO-038,DP-038,Fair,33.23,8.32,Synthetic estate sale,Demonstration opportunity
+DO-039,DP-039,Like New,143.66,5.1,Synthetic local offer,Demonstration opportunity
+DO-040,DP-040,New,94.16,1.41,Synthetic estate sale,Demonstration opportunity
+DO-041,DP-041,Good,101.24,1.21,Synthetic estate sale,Demonstration opportunity
+DO-042,DP-042,Good,44.06,5.7,Synthetic local offer,Demonstration opportunity
+DO-043,DP-043,Like New,102.09,5.85,Synthetic thrift purchase,Demonstration opportunity
+DO-044,DP-044,Good,30.95,7.91,Synthetic thrift purchase,Demonstration opportunity
+DO-045,DP-045,Fair,38.33,1.86,Synthetic local offer,Demonstration opportunity
+DO-046,DP-046,Like New,39.93,3.18,Synthetic estate sale,Demonstration opportunity
+DO-047,DP-047,Good,55.36,6.15,Synthetic thrift purchase,Demonstration opportunity
+DO-048,DP-048,New,72.55,11.21,Synthetic thrift purchase,Demonstration opportunity
+DO-049,DP-049,Good,48.68,3.56,Synthetic thrift purchase,Demonstration opportunity
+DO-050,DP-050,Fair,14.09,11.13,Synthetic thrift purchase,Demonstration opportunity
+DO-051,DP-051,Fair,137.71,8.33,Synthetic estate sale,Demonstration opportunity
+DO-052,DP-052,Good,172.48,7.4,Synthetic estate sale,Demonstration opportunity
+DO-053,DP-053,Good,173.97,6.76,Synthetic local offer,Demonstration opportunity
+DO-054,DP-054,New,299.85,2.08,Synthetic estate sale,Demonstration opportunity
+DO-055,DP-055,Fair,73.16,1.34,Synthetic local offer,Demonstration opportunity
+DO-056,DP-056,Good,17.18,6.31,Synthetic local offer,Demonstration opportunity
+DO-057,DP-057,Good,43.95,5.8,Synthetic thrift purchase,Demonstration opportunity
+DO-058,DP-058,New,57.74,8.59,Synthetic local offer,Demonstration opportunity
+DO-059,DP-059,Fair,35.49,4.91,Synthetic local offer,Demonstration opportunity
+DO-060,DP-060,Good,20.6,8.67,Synthetic local offer,Demonstration opportunity
+DO-061,DP-061,Good,25.62,7.6,Synthetic thrift purchase,Demonstration opportunity
+DO-062,DP-062,Good,64.63,2.22,Synthetic local offer,Demonstration opportunity
+DO-063,DP-063,New,29.91,2.41,Synthetic thrift purchase,Demonstration opportunity
+DO-064,DP-064,Good,39.14,5.41,Synthetic thrift purchase,Demonstration opportunity
+DO-065,DP-065,Good,58.98,10.92,Synthetic thrift purchase,Demonstration opportunity
+DO-066,DP-066,Like New,157.39,11.16,Synthetic estate sale,Demonstration opportunity
+DO-067,DP-067,Good,206.71,9.19,Synthetic estate sale,Demonstration opportunity
+DO-068,DP-068,Good,207.22,3.68,Synthetic thrift purchase,Demonstration opportunity
+DO-069,DP-069,Like New,320.21,6.07,Synthetic thrift purchase,Demonstration opportunity
+DO-070,DP-070,Good,196.51,8.29,Synthetic local offer,Demonstration opportunity
+DO-071,DP-071,Like New,30.77,3.36,Synthetic estate sale,Demonstration opportunity
+DO-072,DP-072,New,82.15,1.42,Synthetic thrift purchase,Demonstration opportunity
+DO-073,DP-073,New,91.04,11.34,Synthetic local offer,Demonstration opportunity
+DO-074,DP-074,Like New,58.95,7.08,Synthetic estate sale,Demonstration opportunity
+DO-075,DP-075,Good,75.31,10.15,Synthetic estate sale,Demonstration opportunity
+DO-076,DP-076,Like New,82.41,8.37,Synthetic estate sale,Demonstration opportunity
+DO-077,DP-077,New,179.49,5.94,Synthetic thrift purchase,Demonstration opportunity
+DO-078,DP-078,Like New,116.68,1.95,Synthetic local offer,Demonstration opportunity
+DO-079,DP-079,Good,93.91,4.48,Synthetic local offer,Demonstration opportunity
+DO-080,DP-080,Like New,219.25,2.96,Synthetic thrift purchase,Demonstration opportunity
+DO-081,DP-081,Good,79.8,5.5,Synthetic local offer,Demonstration opportunity
+DO-082,DP-082,Like New,45.19,8.02,Synthetic estate sale,Demonstration opportunity
+DO-083,DP-083,Like New,87.31,5.95,Synthetic thrift purchase,Demonstration opportunity
+DO-084,DP-084,New,89.1,11.51,Synthetic thrift purchase,Demonstration opportunity
+DO-085,DP-085,Good,34.64,2.19,Synthetic local offer,Demonstration opportunity
+DO-086,DP-086,Good,45.28,5.31,Synthetic local offer,Demonstration opportunity
+DO-087,DP-087,New,114.81,2.21,Synthetic local offer,Demonstration opportunity
+DO-088,DP-088,New,112.79,10.5,Synthetic thrift purchase,Demonstration opportunity
+DO-089,DP-089,Like New,66.04,3.61,Synthetic thrift purchase,Demonstration opportunity
+DO-090,DP-090,Like New,127.05,2.48,Synthetic estate sale,Demonstration opportunity
+DO-091,DP-091,Good,19.38,7.94,Synthetic thrift purchase,Demonstration opportunity
+DO-092,DP-092,Good,55.95,10.61,Synthetic estate sale,Demonstration opportunity
+DO-093,DP-093,Good,53.23,4.65,Synthetic local offer,Demonstration opportunity
+DO-094,DP-094,New,61.11,4.55,Synthetic local offer,Demonstration opportunity
+DO-095,DP-095,Like New,31.04,5.81,Synthetic local offer,Demonstration opportunity
+DO-096,DP-096,Like New,30.82,8.31,Synthetic thrift purchase,Demonstration opportunity
+DO-097,DP-097,Good,29.88,0.09,Synthetic local offer,Demonstration opportunity
+DO-098,DP-098,New,19.98,3.71,Synthetic local offer,Demonstration opportunity
+DO-099,DP-099,Like New,18.37,5.26,Synthetic thrift purchase,Demonstration opportunity
+DO-100,DP-100,New,34.9,11.48,Synthetic local offer,Demonstration opportunity
+DO-101,DP-101,Good,51.61,8.91,Synthetic local offer,Demonstration opportunity
+DO-102,DP-102,New,98.13,3.76,Synthetic estate sale,Demonstration opportunity
+DO-103,DP-103,Good,60.36,6.52,Synthetic thrift purchase,Demonstration opportunity
+DO-104,DP-104,Fair,62.31,1.05,Synthetic estate sale,Demonstration opportunity
+DO-105,DP-105,Good,39.82,10.73,Synthetic thrift purchase,Demonstration opportunity
+DO-106,DP-106,Like New,18.97,9.4,Synthetic thrift purchase,Demonstration opportunity
+DO-107,DP-107,New,69.61,11.86,Synthetic estate sale,Demonstration opportunity
+DO-108,DP-108,Like New,46.0,7.1,Synthetic local offer,Demonstration opportunity
+DO-109,DP-109,Good,52.76,4.14,Synthetic thrift purchase,Demonstration opportunity
+DO-110,DP-110,Good,15.68,8.47,Synthetic thrift purchase,Demonstration opportunity
+DO-111,DP-111,Fair,64.83,1.21,Synthetic local offer,Demonstration opportunity
+DO-112,DP-112,Like New,48.93,1.73,Synthetic thrift purchase,Demonstration opportunity
+DO-113,DP-113,Good,28.91,10.63,Synthetic thrift purchase,Demonstration opportunity
+DO-114,DP-114,Like New,110.08,6.47,Synthetic estate sale,Demonstration opportunity
+DO-115,DP-115,Like New,51.49,11.24,Synthetic thrift purchase,Demonstration opportunity
+DO-116,DP-116,Good,105.75,1.11,Synthetic local offer,Demonstration opportunity
+DO-117,DP-117,Good,115.44,0.73,Synthetic thrift purchase,Demonstration opportunity
+DO-118,DP-118,Good,97.37,7.81,Synthetic thrift purchase,Demonstration opportunity
+DO-119,DP-119,Like New,194.69,1.86,Synthetic local offer,Demonstration opportunity
+DO-120,DP-120,Like New,147.52,3.6,Synthetic thrift purchase,Demonstration opportunity
+DO-121,DP-121,New,131.31,2.6,Synthetic local offer,Demonstration opportunity
+DO-122,DP-122,Good,137.72,4.68,Synthetic local offer,Demonstration opportunity
+DO-123,DP-123,Good,71.8,8.92,Synthetic thrift purchase,Demonstration opportunity
+DO-124,DP-124,Like New,130.63,4.06,Synthetic local offer,Demonstration opportunity
+DO-125,DP-125,Good,83.41,2.39,Synthetic local offer,Demonstration opportunity

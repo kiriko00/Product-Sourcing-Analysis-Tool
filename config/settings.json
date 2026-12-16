@@ -1,0 +1,27 @@
+{
+  "pricing": {
+    "lookback_days": 120,
+    "half_life_days": 45,
+    "minimum_timing_sales": 3,
+    "minimum_range_sales": 5,
+    "asking_discount": 0.85,
+    "listing_markup": 1.05
+  },
+  "ranking": {
+    "weights": {"roi": 0.25, "speed": 0.25, "profit": 0.20, "velocity": 0.15, "demand": 0.10, "confidence": 0.05},
+    "targets": {"roi": 0.75, "speed": 60, "profit": 65, "velocity": 4, "demand": 6},
+    "minimum_profit": 15,
+    "minimum_roi": 0.25,
+    "minimum_confidence": 0.50,
+    "thresholds": {"strong_buy": 72, "buy": 53, "monitor": 33}
+  },
+  "inventory": {"aging_days": 60, "turnover_days": 90},
+  "marketplaces": {
+    "eBay": {"selling_rate": 0.13, "processing_rate": 0, "fixed_fee": 0.40, "shipping": 8.00, "packaging": 1.50},
+    "Depop": {"selling_rate": 0.05, "processing_rate": 0.033, "fixed_fee": 0.45, "shipping": 7.50, "packaging": 1.25},
+    "Poshmark": {"selling_rate": 0.20, "processing_rate": 0, "fixed_fee": 0, "shipping": 5.50, "packaging": 1.50},
+    "Grailed": {"selling_rate": 0.09, "processing_rate": 0.035, "fixed_fee": 0.30, "shipping": 9.00, "packaging": 1.75},
+    "Vinted": {"selling_rate": 0, "processing_rate": 0, "fixed_fee": 0, "shipping": 6.50, "packaging": 1.25},
+    "Facebook Marketplace": {"selling_rate": 0.07, "processing_rate": 0, "fixed_fee": 0.40, "shipping": 6.00, "packaging": 1.25}
+  }
+}
